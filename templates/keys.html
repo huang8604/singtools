@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+{% set title = '密钥管理' %}
+
+{% block content %}
+<section class="card">
+  <div class="card-title">
+    <h2>上传签名密钥</h2>
+    <p>每组密钥包含一个 platform.pk8 和一个 platform.x509.pem，说明会保存到密钥目录的 readme.txt 中。</p>
+  </div>
+
+  {% if not projects %}
+    <div class="empty">请先新增项目后再上传密钥。</div>
+  {% else %}
+    <form action="{{ url_for('create_key') }}" method="post" enctype="multipart/form-data" class="form-grid">
+      <label>
+        所属项目
+        <select name="project_id" required>
+          {% for project in projects %}
+            <option value="{{ project.id }}" {% if project.id == selected_project %}selected{% endif %}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        密钥名称
+        <input type="text" name="name" required placeholder="例如 平台签名 / release key">
+      </label>
+      <label>
+        platform.pk8
+        <input type="file" name="pk8_file" accept=".pk8" required>
+      </label>
+      <label>
+        platform.x509.pem
+        <input type="file" name="pem_file" accept=".pem" required>
+      </label>
+      <label class="span-2">
+        密钥说明
+        <textarea name="description" rows="4" placeholder="填写密钥用途、来源、适用项目或注意事项"></textarea>
+      </label>
+      <div class="actions span-2">
+        <button type="submit">上传密钥</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <div class="card-title">
+    <h2>已有密钥</h2>
+    <p>签名页面会显示这里填写的密钥说明。</p>
+  </div>
+  {% if not projects %}
+    <div class="empty">当前没有密钥。</div>
+  {% else %}
+    {% for project in projects %}
+      <h3>{{ project.name }}</h3>
+      {% if not project['keys'] %}
+        <div class="empty small">该项目还没有密钥。</div>
+      {% else %}
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>密钥</th>
+                <th>ID</th>
+                <th>说明</th>
+                <th>创建时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for key in project['keys'] %}
+                <tr>
+                  <td>{{ key.name }}</td>
+                  <td><code>{{ key.id }}</code></td>
+                  <td class="preline">{{ key.description or '暂无说明' }}</td>
+                  <td>{{ key.created_at }}</td>
+                  <td>
+                    <form action="{{ url_for('delete_key', project_id=project.id, key_id=key.id) }}" method="post" onsubmit="return confirm('确定删除密钥 {{ key.name }}？')">
+                      <button type="submit" class="danger">删除</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</section>
+{% endblock %}

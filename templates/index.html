@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% set title = 'APK 签名' %}
+
+{% block content %}
+<section class="card">
+  <div class="card-title">
+    <h2>提交 APK 签名</h2>
+    <p>选择项目和密钥后上传 APK，系统会调用当前目录的 apksigner.jar 生成签名包。</p>
+  </div>
+
+  {% if not projects %}
+    <div class="empty">
+      当前没有项目，请先到 <a href="{{ url_for('projects') }}">项目管理</a> 新增项目。
+    </div>
+  {% else %}
+    <form action="{{ url_for('sign_apk') }}" method="post" enctype="multipart/form-data" class="form-grid">
+      <label>
+        项目
+        <select name="project_id" id="projectSelect" required>
+          {% for project in projects %}
+            <option value="{{ project.id }}" {% if project.id == selected_project %}selected{% endif %}>{{ project.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label>
+        签名密钥
+        <select name="key_id" id="keySelect" required></select>
+      </label>
+
+      <div class="description-box span-2">
+        <strong>密钥说明</strong>
+        <p id="keyDescription">请选择密钥</p>
+      </div>
+
+      <label class="span-2">
+        待签名 APK
+        <input type="file" name="apk_file" accept=".apk" required>
+      </label>
+
+      <label class="span-2">
+        输出文件名（可选）
+        <input type="text" name="output_name" placeholder="例如 app_signed.apk，不填则自动生成">
+      </label>
+
+      <div class="actions span-2">
+        <button type="submit" id="submitButton">开始签名</button>
+      </div>
+    </form>
+  {% endif %}
+</section>
+
+<script>
+const keyChoices = {{ key_choices | tojson }};
+const projectSelect = document.getElementById('projectSelect');
+const keySelect = document.getElementById('keySelect');
+const keyDescription = document.getElementById('keyDescription');
+const submitButton = document.getElementById('submitButton');
+
+function updateKeys() {
+  if (!projectSelect || !keySelect) return;
+  const keys = keyChoices[projectSelect.value] || [];
+  keySelect.innerHTML = '';
+  keys.forEach((key) => {
+    const option = document.createElement('option');
+    option.value = key.id;
+    option.textContent = key.name;
+    keySelect.appendChild(option);
+  });
+  const hasKeys = keys.length > 0;
+  keySelect.disabled = !hasKeys;
+  if (submitButton) submitButton.disabled = !hasKeys;
+  updateDescription();
+}
+
+function updateDescription() {
+  if (!projectSelect || !keySelect || !keyDescription) return;
+  const keys = keyChoices[projectSelect.value] || [];
+  const selected = keys.find((key) => key.id === keySelect.value);
+  keyDescription.textContent = selected ? (selected.description || '暂无说明') : '该项目还没有密钥，请先到密钥管理上传。';
+}
+
+if (projectSelect) projectSelect.addEventListener('change', updateKeys);
+if (keySelect) keySelect.addEventListener('change', updateDescription);
+updateKeys();
+</script>
+{% endblock %}

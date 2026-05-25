@@ -1,0 +1,5 @@
+data/
+FT08/
+.claude/plans/
+__pycache__/
+*.pyc

@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+{% set title = '历史记录' %}
+
+{% block content %}
+<section class="card">
+  <div class="card-title">
+    <h2>签名历史</h2>
+    <p>可以下载签名前 APK 和签名后 APK，也可以删除单条历史记录及其关联文件。</p>
+  </div>
+
+  {% if not items %}
+    <div class="empty">当前没有签名历史。</div>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>项目</th>
+            <th>密钥</th>
+            <th>原始文件</th>
+            <th>输出文件</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>{{ item.created_at }}</td>
+              <td>{{ item.project_name }}</td>
+              <td>{{ item.key_name }}</td>
+              <td>{{ item.original_name }}</td>
+              <td>{{ item.output_name }}</td>
+              <td>
+                {% if item.status == 'success' %}
+                  <span class="status success">成功</span>
+                {% else %}
+                  <span class="status failed" title="{{ item.error }}">失败</span>
+                  <div class="error-text">{{ item.error }}</div>
+                {% endif %}
+              </td>
+              <td class="row-actions">
+                {% if item.input_exists %}
+                  <a class="button secondary" href="{{ url_for('download', history_id=item.id, kind='input') }}">下载原包</a>
+                {% endif %}
+                {% if item.output_exists %}
+                  <a class="button" href="{{ url_for('download', history_id=item.id, kind='output') }}">下载签名包</a>
+                {% endif %}
+                <form action="{{ url_for('delete_history', history_id=item.id) }}" method="post" onsubmit="return confirm('确定删除这条历史记录和关联 APK？')">
+                  <button type="submit" class="danger">删除</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

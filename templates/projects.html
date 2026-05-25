@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% set title = '项目管理' %}
+
+{% block content %}
+<section class="card">
+  <div class="card-title">
+    <h2>新增项目</h2>
+    <p>项目说明会保存到该项目的 readme.txt 中。</p>
+  </div>
+  <form action="{{ url_for('create_project') }}" method="post" class="form-grid">
+    <label>
+      项目名称
+      <input type="text" name="name" required placeholder="例如 FT08">
+    </label>
+    <label class="span-2">
+      项目说明
+      <textarea name="description" rows="4" placeholder="填写项目用途、适用机型或签名注意事项"></textarea>
+    </label>
+    <div class="actions span-2">
+      <button type="submit">新增项目</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-title">
+    <h2>已有项目</h2>
+    <p>删除项目之前需要先删除该项目关联的历史记录。</p>
+  </div>
+  {% if not projects %}
+    <div class="empty">当前没有项目。</div>
+  {% else %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>项目</th>
+            <th>ID</th>
+            <th>说明</th>
+            <th>密钥数</th>
+            <th>创建时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for project in projects %}
+            <tr>
+              <td>{{ project.name }}</td>
+              <td><code>{{ project.id }}</code></td>
+              <td class="preline">{{ project.description or '暂无说明' }}</td>
+              <td>{{ project['keys'] | length }}</td>
+              <td>{{ project.created_at }}</td>
+              <td>
+                <form action="{{ url_for('delete_project', project_id=project.id) }}" method="post" onsubmit="return confirm('确定删除项目 {{ project.name }}？')">
+                  <button type="submit" class="danger">删除</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
